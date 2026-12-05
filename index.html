@@ -247,13 +247,15 @@ function getAccessories(p){
     .filter(a=>Object.prototype.hasOwnProperty.call(typeOrder,String(a.Type||'').trim().toUpperCase()))
     .map(a=>({part:a,match:accessoryModelMatch(p,a),qty:Number(stockQuantity(a.Code))||0,type:String(a.Type||'').trim().toUpperCase()}))
     .filter(x=>x.match>0&&x.qty>0)
-    .sort((a,b)=>b.match-a.match||typeOrder[a.type]-typeOrder[b.type]||b.qty-a.qty);
-  // Mỗi nhóm vật tư chỉ hiển thị một mã phù hợp nhất, tối đa 3 dòng.
-  const selected=[],seenTypes=new Set();
+    .sort((a,b)=>b.match-a.match||typeOrder[a.type]-typeOrder[b.type]||String(a.part['Product Name']||a.part.Code).localeCompare(String(b.part['Product Name']||b.part.Code),'vi')||String(a.part.Code).localeCompare(String(b.part.Code),'vi'));
+  // Giữ tất cả vật tư tương thích: một model có thể cần nhiều loại keo khác nhau.
+  // Chỉ loại mã bị lặp, không giới hạn số dòng hoặc số mã trong cùng một nhóm.
+  const selected=[],seenCodes=new Set();
   for(const item of candidates){
-    if(seenTypes.has(item.type))continue;
-    selected.push(item.part);seenTypes.add(item.type);
-    if(selected.length===3)break;
+    const code=String(item.part.Code||'').trim();
+    if(!code||seenCodes.has(code))continue;
+    seenCodes.add(code);
+    selected.push(item.part);
   }
   return selected;
 }
