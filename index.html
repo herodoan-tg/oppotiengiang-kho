@@ -230,9 +230,33 @@ function renderPartResults(){const q=norm(document.getElementById('q').value),ra
 function updateModelMatchNote(){const el=document.getElementById("modelMatchNote");if(!el)return;const q=norm(document.getElementById("q").value),s=document.getElementById("series").value,model=document.getElementById("model").value,type=document.getElementById("type").value;if(!q){el.textContent="Nhập từ khóa để bắt đầu tra cứu.";return}const matched=parts.filter(p=>(!s||seriesOf(p)===s)&&searchMatches(p,q));const count=[...new Set(matched.map(p=>p.Model).filter(Boolean))].length;const scoped=matched.filter(p=>(!model||p.Model===model)&&(!type||String(p.Type||"").trim()===type));el.textContent=count?"Tìm thấy "+count+" model · "+scoped.length.toLocaleString("vi-VN")+" linh kiện phù hợp. Chọn Model/Type để xem danh sách chính xác.":"Chưa có model phù hợp với từ khóa này."}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function modelKey(s){return norm(s).replace(/[^a-z0-9]+/g,' ').trim()}
-function modelTokens(value){return String(value||"").split(/[;,/|]+/).map(x=>modelKey(x)).filter(Boolean)}
-function compatible(p,a){const target=modelKey(p.Model);if(!target)return false;const aliases=[...modelTokens(a.Model),...modelTokens(a['Product Name'])];return aliases.some(x=>x===target||(" "+x+" ").includes(" "+target+" ")||(" "+target+" ").includes(" "+x+" "))}
-function getAccessories(p){return parts.filter(a=>['KEO','KEO-TM','VỎ-O'].includes(String(a.Type||'').trim().toUpperCase())&&compatible(p,a)&&Number(stockQuantity(a.Code))>0)}
+function containsExactModel(text,target){const hay=' '+modelKey(text)+' ',needle=' '+modelKey(target)+' ';return !!target&&hay.includes(needle)}
+function accessoryModelMatch(part,accessory){
+  const target=modelKey(part.Model);
+  if(!target)return 0;
+  // Chỉ nhận model trùng chính xác; không cho Reno8 khớp nhầm Reno8T.
+  const fieldMatch=containsExactModel(accessory.Model,target);
+  const nameMatch=containsExactModel(accessory['Product Name'],target);
+  if(fieldMatch)return 2;
+  if(nameMatch)return 1;
+  return 0;
+}
+function getAccessories(p){
+  const typeOrder={'KEO':1,'KEO-TM':2,'VỎ-O':3};
+  const candidates=parts
+    .filter(a=>Object.prototype.hasOwnProperty.call(typeOrder,String(a.Type||'').trim().toUpperCase()))
+    .map(a=>({part:a,match:accessoryModelMatch(p,a),qty:Number(stockQuantity(a.Code))||0,type:String(a.Type||'').trim().toUpperCase()}))
+    .filter(x=>x.match>0&&x.qty>0)
+    .sort((a,b)=>b.match-a.match||typeOrder[a.type]-typeOrder[b.type]||b.qty-a.qty);
+  // Mỗi nhóm vật tư chỉ hiển thị một mã phù hợp nhất, tối đa 3 dòng.
+  const selected=[],seenTypes=new Set();
+  for(const item of candidates){
+    if(seenTypes.has(item.type))continue;
+    selected.push(item.part);seenTypes.add(item.type);
+    if(selected.length===3)break;
+  }
+  return selected;
+}
 async function copyPart(code){const p=parts.find(x=>String(x.Code)===String(code));if(!p)return;const text=String(p.Code);try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}else{throw Error('Clipboard API không khả dụng')}notify('Đã sao chép mã '+text)}catch(e){const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();if(ok)notify('Đã sao chép mã '+text);else window.prompt('Sao chép mã linh kiện:',text)}}
 function notify(message){const el=document.getElementById('loadStatus');const prev=el.textContent;el.textContent=message;el.style.background='#13865b';setTimeout(()=>{el.textContent=prev;el.style.background=''},2200)}
 document.getElementById('smartSeries').addEventListener('click',e=>{const b=e.target.closest('[data-series]');if(!b)return;document.getElementById('series').value=b.dataset.series;document.getElementById('model').value='';document.getElementById('type').value='';updateModelOptions();updateTypeOptions();renderSmartModelTabs();render()});document.getElementById('modelTabs').addEventListener('click',e=>{const b=e.target.closest('[data-model]');if(!b)return;document.getElementById('model').value=b.dataset.model;updateTypeOptions();renderSmartModelTabs();render()});document.getElementById('typeTabs').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(!b)return;const type=document.getElementById('type');type.value=type.value===b.dataset.type?'':b.dataset.type;updateTypeOptions();renderSmartModelTabs();render()});document.getElementById('results').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copyPart(b.dataset.copy)});
