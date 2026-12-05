@@ -229,12 +229,18 @@ function renderPartResults(){const q=norm(document.getElementById('q').value),ra
 
 function updateModelMatchNote(){const el=document.getElementById("modelMatchNote");if(!el)return;const q=norm(document.getElementById("q").value),s=document.getElementById("series").value,model=document.getElementById("model").value,type=document.getElementById("type").value;if(!q){el.textContent="Nhập từ khóa để bắt đầu tra cứu.";return}const matched=parts.filter(p=>(!s||seriesOf(p)===s)&&searchMatches(p,q));const count=[...new Set(matched.map(p=>p.Model).filter(Boolean))].length;const scoped=matched.filter(p=>(!model||p.Model===model)&&(!type||String(p.Type||"").trim()===type));el.textContent=count?"Tìm thấy "+count+" model · "+scoped.length.toLocaleString("vi-VN")+" linh kiện phù hợp. Chọn Model/Type để xem danh sách chính xác.":"Chưa có model phù hợp với từ khóa này."}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function modelKey(s){return norm(s).replace(/[^a-z0-9]+/g,' ').trim()}
-function containsExactModel(text,target){const hay=' '+modelKey(text)+' ',needle=' '+modelKey(target)+' ';return !!target&&hay.includes(needle)}
+function modelKey(s){
+  // Giữ dấu + như một phần tên model: Reno 10 Pro+ 5G khác Reno 10 Pro 5G.
+  return norm(s).replace(/\\+/g,' plus ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+}
+function containsExactModel(text,target){
+  const hay=' '+modelKey(text)+' ',needle=' '+modelKey(target)+' ';
+  return !!target&&hay.includes(needle);
+}
 function accessoryModelMatch(part,accessory){
   const target=modelKey(part.Model);
   if(!target)return 0;
-  // Chỉ nhận model trùng chính xác; không cho Reno8 khớp nhầm Reno8T.
+  // Khớp toàn cụm model; dấu + được bảo toàn nên không ghép nhầm Pro với Pro+.
   const fieldMatch=containsExactModel(accessory.Model,target);
   const nameMatch=containsExactModel(accessory['Product Name'],target);
   if(fieldMatch)return 2;
