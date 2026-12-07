@@ -205,7 +205,46 @@ function csvRows(text){let out=[],row=[],cell='',q=false;for(let i=0;i<text.leng
 async function load(){try{const [pr,dr,sr]=await Promise.all([fetch(PART_URL+'?v='+Date.now()),fetch(DISC_URL+'?v='+Date.now()),fetch(STOCK_URL+'?v='+Date.now())]);if(!pr.ok||!dr.ok)throw Error('Không tải được file GitHub');const rows=csvRows((await pr.text()).replace(/^\uFEFF/,''));const heads=rows.shift();parts=rows.map(r=>Object.fromEntries(heads.map((h,i)=>[h,(r[i]||'').trim()]))).filter(x=>x.Code);const buf=await dr.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});const sheet=wb.Sheets['GiamGiaLK']||wb.Sheets[wb.SheetNames[0]];const ds=XLSX.utils.sheet_to_json(sheet,{defval:''});ds.forEach(d=>discounts.set(String(d.Code).trim(),d));await loadStockSnapshot(sr);init();document.getElementById('loadStatus').textContent='Đã đồng bộ dữ liệu GitHub';}catch(e){document.getElementById('loadStatus').textContent='Lỗi tải dữ liệu';document.getElementById('results').innerHTML='<div class="warn">Không tải được dữ liệu. Kiểm tra kết nối hoặc tên file trên GitHub. '+e.message+'</div>'}}
 
 function setStockMap(rows,source,updatedAt,prices=[]){stockMap=new Map(rows);retailPriceMap=new Map(prices);stockMeta={source,updatedAt};updateStockMeta()}
-function stockFromRows(rows,source){if(!rows.length)throw Error('File tồn kho không có dữ liệu');let headerAt=-1,ci=-1,qi=-1,ri=-1;for(let i=0;i<Math.min(rows.length,30);i++){const hs=rows[i].map(x=>String(x??'').trim().toLowerCase());const c=hs.indexOf('material code'),q=hs.indexOf('available quantity'),r=hs.indexOf('retail price');if(c>=0&&q>=0){headerAt=i;ci=c;qi=q;ri=r;break}}if(headerAt<0)throw Error('Không tìm thấy cột Material code hoặc Available quantity trong 30 dòng đầu');const sums=new Map(),prices=new Map();const toNumber=v=>{const n=Number(String(v??'').replace(/,/g,'').replace(/[^0-9.\\-]/g,'').trim());return Number.isFinite(n)?n:0};rows.slice(headerAt+1).forEach(r=>{const code=String(r[ci]??'').trim();if(!code)return;const n=toNumber(r[qi]);sums.set(code,(sums.get(code)||0)+n);if(ri>=0){const price=toNumber(r[ri]);if(price>0)prices.set(code,price)}});if(!sums.size)throw Error('Không tìm thấy mã linh kiện hợp lệ trong file');setStockMap([...sums.entries()],source,new Date().toISOString(),[...prices.entries()]);return sums.size}
+function stockFromRows(rows,source){
+ if(!Array.isArray(rows)||!rows.length)throw Error('File tồn kho không có dữ liệu đọc được');
+ const normHeader=v=>String(v??'').replace(/^\\uFEFF/,'').replace(/[\\u00A0\\u200B]/g,' ').normalize('NFKC').trim().toLowerCase().replace(/\\s+/g,' ');
+ let headerAt=-1,ci=-1,qi=-1,ri=-1,headerInfo='';
+ for(let i=0;i<Math.min(rows.length,50);i++){
+  const row=Array.isArray(rows[i])?rows[i]:[];
+  const hs=row.map(normHeader);
+  const find=names=>hs.findIndex(h=>names.includes(h));
+  const material=find(['material code','materialcode','part code','spare part code','mã linh kiện']);
+  const main=find(['main material code','mainmaterialcode']);
+  const qty=find(['available quantity','available qty','availablequantity','tồn kho khả dụng']);
+  const price=find(['retail price','retailprice','giá bán lẻ']);
+  if((material>=0||main>=0)&&qty>=0){headerAt=i;ci=material>=0?material:main;qi=qty;ri=price;headerInfo='header dòng '+(i+1);break}
+ }
+ if(headerAt<0)throw Error('Không nhận diện được tiêu đề. File cần có cột Material code (hoặc Main material code) và Available quantity.');
+ const sums=new Map(),prices=new Map();
+ const toNumber=v=>{
+  if(typeof v==='number')return Number.isFinite(v)?v:0;
+  let s=String(v??'').trim().replace(/[\\s\\u00A0]/g,'');
+  if(!s)return 0;
+  if(/^\\(.*\\)$/.test(s))s='-'+s.slice(1,-1);
+  s=s.replace(/[^0-9,.-]/g,'');
+  if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\\./g,'').replace(',','.'):s.replace(/,/g,'');
+  else if(s.includes(','))s=s.replace(/,/g,'');
+  const n=Number(s);return Number.isFinite(n)?n:0
+ };
+ let validRows=0;
+ for(const row of rows.slice(headerAt+1)){
+  if(!Array.isArray(row))continue;
+  const raw=row[ci];
+  const code=String(raw??'').replace(/^\\uFEFF/,'').trim().replace(/\\.0$/,'');
+  if(!code)continue;
+  const qty=toNumber(row[qi]);
+  sums.set(code,(sums.get(code)||0)+qty);validRows++;
+  if(ri>=0){const price=toNumber(row[ri]);if(price>0)prices.set(code,price)}
+ }
+ if(!validRows||!sums.size)throw Error('Đã nhận diện '+headerInfo+' nhưng không đọc được giá trị trong cột Material code. Hãy kiểm tra dữ liệu bên dưới tiêu đề hoặc thử lưu lại file Excel (.xlsx).');
+ setStockMap([...sums.entries()],source,new Date().toISOString(),[...prices.entries()]);
+ return sums.size
+}
 function stockFromCSV(text,source){return stockFromRows(csvRows(String(text||'').replace(/^\uFEFF/,'')),source)}
 function stockFromExcel(buffer,source){const wb=XLSX.read(buffer,{type:'array',cellDates:false});for(let i=0;i<wb.SheetNames.length;i++){const name=wb.SheetNames[i],rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',raw:false});try{return stockFromRows(rows,source+' · '+name)}catch(e){if(i===wb.SheetNames.length-1)throw e}}throw Error('Không tìm thấy sheet tồn kho hợp lệ')}
 function updateStockMeta(){const el=document.getElementById('stockMeta');if(!el)return;const date=stockMeta.updatedAt?new Date(stockMeta.updatedAt).toLocaleString('vi-VN'):'—';el.textContent=stockMap.size.toLocaleString('vi-VN')+' mã tồn kho · Cập nhật: '+date+' · Nguồn: '+(stockMeta.source||'chưa có');}
