@@ -246,7 +246,26 @@ function stockFromRows(rows,source){
  return sums.size
 }
 function stockFromCSV(text,source){return stockFromRows(csvRows(String(text||'').replace(/^\uFEFF/,'')),source)}
-function stockFromExcel(buffer,source){const wb=XLSX.read(buffer,{type:'array',cellDates:false});for(let i=0;i<wb.SheetNames.length;i++){const name=wb.SheetNames[i],rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',raw:false});try{return stockFromRows(rows,source+' · '+name)}catch(e){if(i===wb.SheetNames.length-1)throw e}}throw Error('Không tìm thấy sheet tồn kho hợp lệ')}
+function stockFromExcel(buffer,source){
+ const wb=XLSX.read(buffer,{type:'array',cellDates:false,dense:false});
+ let lastError=null;
+ for(const name of wb.SheetNames){
+  const sheet=wb.Sheets[name],ref=sheet&&sheet['!ref'];
+  if(!ref)continue;
+  const range=XLSX.utils.decode_range(ref),rows=[];
+  for(let R=range.s.r;R<=range.e.r;R++){
+   const row=[];
+   for(let C=range.s.c;C<=range.e.c;C++){
+    const cell=sheet[XLSX.utils.encode_cell({r:R,c:C})];
+    row[C-range.s.c]=cell?(cell.w!==undefined?cell.w:cell.v):'';
+   }
+   rows.push(row);
+  }
+  try{return stockFromRows(rows,source+' · '+name)}
+  catch(e){lastError=e}
+ }
+ throw lastError||Error('Không tìm thấy sheet Excel có dữ liệu tồn kho');
+}
 function updateStockMeta(){const el=document.getElementById('stockMeta');if(!el)return;const date=stockMeta.updatedAt?new Date(stockMeta.updatedAt).toLocaleString('vi-VN'):'—';el.textContent=stockMap.size.toLocaleString('vi-VN')+' mã tồn kho · Cập nhật: '+date+' · Nguồn: '+(stockMeta.source||'chưa có');}
 function loadStockSnapshot(response){try{const saved=localStorage.getItem(STOCK_STORAGE_KEY);if(saved){const data=JSON.parse(saved);if(Array.isArray(data.rows)&&data.rows.length){setStockMap(data.rows,data.source||'File đã tải lên',data.updatedAt||'',Array.isArray(data.prices)?data.prices:[]);if(!retailPriceMap.size&&response&&response.ok){return response.text().then(text=>{const savedRows=[...stockMap.entries()],savedMeta={...stockMeta};try{stockFromCSV(text,'Ton Kho.csv trên GitHub · bổ sung giá gốc');const githubPrices=[...retailPriceMap.entries()];setStockMap(savedRows,savedMeta.source,savedMeta.updatedAt,githubPrices)}catch(e){console.warn('Không bổ sung được giá gốc từ GitHub',e)}})}return}}}catch(e){console.warn('Không đọc được tồn kho đã lưu',e)}if(response&&response.ok){return response.text().then(text=>{try{stockFromCSV(text,'Ton Kho.csv trên GitHub')}catch(e){document.getElementById('stockMeta').textContent='Chưa đọc được dữ liệu tồn kho: '+e.message}})}document.getElementById('stockMeta').textContent='Chưa có dữ liệu tồn kho';}
 function stockQuantity(code){return stockMap.has(String(code))?stockMap.get(String(code)):null}
