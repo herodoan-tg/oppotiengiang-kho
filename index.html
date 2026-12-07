@@ -247,22 +247,34 @@ function stockFromRows(rows,source){
 }
 function stockFromCSV(text,source){return stockFromRows(csvRows(String(text||'').replace(/^\uFEFF/,'')),source)}
 function stockFromExcel(buffer,source){
- const wb=XLSX.read(buffer,{type:'array',cellDates:false,dense:false});
+ const bytes=buffer instanceof Uint8Array?buffer:new Uint8Array(buffer);
+ const wb=XLSX.read(bytes,{type:'array',cellDates:false,dense:false,raw:true});
  let lastError=null;
  for(const name of wb.SheetNames){
-  const sheet=wb.Sheets[name],ref=sheet&&sheet['!ref'];
-  if(!ref)continue;
-  const range=XLSX.utils.decode_range(ref),rows=[];
-  for(let R=range.s.r;R<=range.e.r;R++){
-   const row=[];
-   for(let C=range.s.c;C<=range.e.c;C++){
-    const cell=sheet[XLSX.utils.encode_cell({r:R,c:C})];
-    row[C-range.s.c]=cell?(cell.v!==undefined&&cell.v!==null?cell.v:(cell.w??'')) :'';
+  const sheet=wb.Sheets[name];
+  if(!sheet)continue;
+  const strategies=[
+   ()=>XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:'',blankrows:true}),
+   ()=>{
+    const ref=sheet['!ref'];if(!ref)return [];
+    const range=XLSX.utils.decode_range(ref),rows=[];
+    for(let R=range.s.r;R<=range.e.r;R++){
+     const row=[];
+     for(let C=range.s.c;C<=range.e.c;C++){
+      const cell=sheet[XLSX.utils.encode_cell({r:R,c:C})];
+      row[C-range.s.c]=cell?(cell.v!==undefined&&cell.v!==null?cell.v:(cell.w??'')):'';
+     }
+     rows.push(row);
+    }
+    return rows;
    }
-   rows.push(row);
+  ];
+  for(const readRows of strategies){
+   try{
+    const rows=readRows();
+    if(rows.length)return stockFromRows(rows,source+' · '+name);
+   }catch(e){lastError=e}
   }
-  try{return stockFromRows(rows,source+' · '+name)}
-  catch(e){lastError=e}
  }
  throw lastError||Error('Không tìm thấy sheet Excel có dữ liệu tồn kho');
 }
