@@ -257,7 +257,7 @@ function stockFromExcel(buffer,source){
    const row=[];
    for(let C=range.s.c;C<=range.e.c;C++){
     const cell=sheet[XLSX.utils.encode_cell({r:R,c:C})];
-    row[C-range.s.c]=cell?(cell.w!==undefined?cell.w:cell.v):'';
+    row[C-range.s.c]=cell?(cell.v!==undefined&&cell.v!==null?cell.v:(cell.w??'')) :'';
    }
    rows.push(row);
   }
