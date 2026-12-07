@@ -207,7 +207,7 @@ async function load(){try{const [pr,dr,sr]=await Promise.all([fetch(PART_URL+'?v
 function setStockMap(rows,source,updatedAt,prices=[]){stockMap=new Map(rows);retailPriceMap=new Map(prices);stockMeta={source,updatedAt};updateStockMeta()}
 function stockFromRows(rows,source){
  if(!Array.isArray(rows)||!rows.length)throw Error('File tồn kho không có dữ liệu đọc được');
- const normHeader=v=>String(v??'').replace(/^\\uFEFF/,'').replace(/[\\u00A0\\u200B]/g,' ').normalize('NFKC').trim().toLowerCase().replace(/\\s+/g,' ');
+ const normHeader=v=>String(v??'').replace(/^\uFEFF/,'').replace(/[\u00A0\u200B]/g,' ').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
  let headerAt=-1,ci=-1,qi=-1,ri=-1,headerInfo='';
  for(let i=0;i<Math.min(rows.length,50);i++){
   const row=Array.isArray(rows[i])?rows[i]:[];
@@ -223,11 +223,11 @@ function stockFromRows(rows,source){
  const sums=new Map(),prices=new Map();
  const toNumber=v=>{
   if(typeof v==='number')return Number.isFinite(v)?v:0;
-  let s=String(v??'').trim().replace(/[\\s\\u00A0]/g,'');
+  let s=String(v??'').trim().replace(/[\s\u00A0]/g,'');
   if(!s)return 0;
-  if(/^\\(.*\\)$/.test(s))s='-'+s.slice(1,-1);
+  if(/^\(.*\)$/.test(s))s='-'+s.slice(1,-1);
   s=s.replace(/[^0-9,.-]/g,'');
-  if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\\./g,'').replace(',','.'):s.replace(/,/g,'');
+  if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');
   else if(s.includes(','))s=s.replace(/,/g,'');
   const n=Number(s);return Number.isFinite(n)?n:0
  };
@@ -235,7 +235,7 @@ function stockFromRows(rows,source){
  for(const row of rows.slice(headerAt+1)){
   if(!Array.isArray(row))continue;
   const raw=row[ci];
-  const code=String(raw??'').replace(/^\\uFEFF/,'').trim().replace(/\\.0$/,'');
+  const code=String(raw??'').replace(/^\uFEFF/,'').trim().replace(/\.0$/,'');
   if(!code)continue;
   const qty=toNumber(row[qi]);
   sums.set(code,(sums.get(code)||0)+qty);validRows++;
