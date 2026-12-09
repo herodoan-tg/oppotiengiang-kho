@@ -181,6 +181,99 @@ body{color:#172b45}
 .accessory-stock.zero{background:#fff0f0;color:#b42318}
 .accessory-stock.missing{background:#fff7e8;color:#95600b}
 @media(max-width:560px){.stock-management>summary{align-items:flex-start}.stock-management>summary small{max-width:58%}}
+
+/* Readability and responsive refinement — presentation only */
+body{font-size:14px;line-height:1.5}
+.wrap{padding-top:20px;padding-bottom:44px}
+.hero{padding:clamp(18px,2vw,27px) clamp(20px,2.5vw,34px)}
+.hero h1{font-size:clamp(21px,2.2vw,29px);line-height:1.2}
+.hero p{font-size:13px;line-height:1.45}
+.status{font-size:12px}
+.stock-upload{padding:13px 17px}
+.stock-upload h2{font-size:14px}
+.stock-upload p,.upload-hint{font-size:12px}
+.panel{padding:clamp(15px,1.5vw,22px)}
+.panel h2{font-size:17px;margin-bottom:12px}
+#q{min-height:48px;padding:13px 15px;font-size:15px}
+.search-help,.hint{font-size:12px;line-height:1.5}
+.filterlabel{font-size:11px}
+.field{font-size:14px;min-height:42px}
+.filter-actions{gap:9px}
+.filter-note{font-size:11px}
+.model-match-note{font-size:12px;line-height:1.5}
+.smart-models{padding:11px}
+.model-tab{font-size:12px;padding:8px 11px}
+.smart-type-label{font-size:10px}
+.type-tab{font-size:11px;padding:7px 10px}
+#resultsBar{font-size:14px}
+#resultsBar span{font-size:12px}
+#results .part{padding:14px 16px;border-radius:13px}
+#results .partgrid{gap:16px}
+#results .part h3{font-size:14px;line-height:1.4}
+#results .code{font-size:19px}
+#results .meta{font-size:12px;line-height:1.45}
+#results .price{font-size:16px}
+#results .price-label,#results .price-unavailable{font-size:11px}
+#results .stockqty{font-size:11px;padding:4px 7px}
+#results .suggest{padding:11px 12px;border-radius:10px}
+#results .suggest h4{font-size:11px;letter-spacing:.02em}
+#results .suggestrow{font-size:12px;line-height:1.4;margin:7px 0}
+#results .suggestrow small{font-size:11px;line-height:1.4}
+#results .accessory-stock{font-size:10px;padding:3px 6px}
+#results button{font-size:11px;padding:7px 9px}
+#results .empty,#results .search-prompt{font-size:13px;line-height:1.55}
+#results .search-prompt b{font-size:14px}
+.stock-management>summary{font-size:13px;padding:12px 15px}
+.stock-management>summary small{font-size:11px}
+.sync-warning{font-size:11px;line-height:1.5}
+button:focus-visible,.field:focus-visible,.upload-btn:focus-visible{outline:3px solid #78baf0;outline-offset:2px}
+@media(max-width:900px){
+ .wrap{padding:14px 14px 34px}
+ .layout{gap:12px}
+ #results .partgrid{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}
+}
+@media(max-width:760px){
+ .wrap{padding:12px 12px 30px}
+ .hero{padding:17px;border-radius:13px}
+ .hero h1{font-size:21px}
+ .hero p{font-size:12px}
+ .panel{padding:13px}
+ .smart-models{padding:9px}
+ #results .partgrid{grid-template-columns:1fr;gap:11px}
+ #results .suggest{width:100%}
+ #results .part{padding:12px}
+}
+@media(max-width:560px){
+ body{font-size:14px}
+ .wrap{padding:9px 9px 26px}
+ .hero-row{gap:10px}
+ .status{max-width:100%;white-space:normal}
+ .stock-upload{padding:12px;gap:11px}
+ .upload-copy{align-items:flex-start}
+ .upload-actions{gap:8px}
+ .upload-hint{font-size:11px}
+ .stats{gap:6px}
+ .stat{padding:8px 7px}
+ .stat small{font-size:10px;line-height:1.3}
+ .stat strong{font-size:15px}
+ .filters{grid-template-columns:1fr}
+ .filter-actions{align-items:flex-start;flex-wrap:wrap}
+ .filter-note{align-self:center}
+ .smart-series,.model-tabs,.type-tabs{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding-bottom:5px}
+ .model-tab,.type-tab{flex:0 0 auto}
+ #resultsBar{align-items:flex-start;gap:8px}
+ #resultsBar span{text-align:right}
+ #results .parttop{gap:8px}
+ #results .parttop>div:last-child{min-width:88px}
+ #results .code{font-size:18px;overflow-wrap:anywhere}
+ #results .suggestrow{align-items:flex-start}
+ #results .suggestrow>div{min-width:0}
+ #results .accessory-stock{white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
 </style>
 </head>
 <body><main class="wrap">
@@ -202,7 +295,7 @@ const money=n=>Number(n||0).toLocaleString('vi-VN')+' ₫';
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').trim();
 let parts=[],discounts=new Map(),stockMap=new Map(),retailPriceMap=new Map(),stockMeta={source:'',updatedAt:''};
 function csvRows(text){let out=[],row=[],cell='',q=false;for(let i=0;i<text.length;i++){let c=text[i];if(c==='"'){if(q&&text[i+1]==='"'){cell+='"';i++}else q=!q}else if(c===','&&!q){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))out.push(row);row=[];cell=''}else cell+=c}if(cell||row.length){row.push(cell);out.push(row)}return out}
-async function load(){try{const [pr,dr,sr]=await Promise.all([fetch(PART_URL+'?v='+Date.now()),fetch(DISC_URL+'?v='+Date.now()),fetch(STOCK_URL+'?v='+Date.now())]);if(!pr.ok||!dr.ok)throw Error('Không tải được file GitHub');const rows=csvRows((await pr.text()).replace(/^\uFEFF/,''));const heads=rows.shift();parts=rows.map(r=>Object.fromEntries(heads.map((h,i)=>[h,(r[i]||'').trim()]))).filter(x=>x.Code);const buf=await dr.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});const sheet=wb.Sheets['GiamGiaLK']||wb.Sheets[wb.SheetNames[0]];const ds=XLSX.utils.sheet_to_json(sheet,{defval:''});ds.forEach(d=>discounts.set(String(d.Code).trim(),d));await loadStockSnapshot(sr);init();document.getElementById('loadStatus').textContent='Đã đồng bộ dữ liệu GitHub';}catch(e){document.getElementById('loadStatus').textContent='Lỗi tải dữ liệu';document.getElementById('results').innerHTML='<div class="warn">Không tải được dữ liệu. Kiểm tra kết nối hoặc tên file trên GitHub. '+e.message+'</div>'}}
+async function load(){try{const [pr,dr]=await Promise.all([fetch(PART_URL+'?v='+Date.now()),fetch(DISC_URL+'?v='+Date.now())]);let sr=null;try{sr=await fetch(STOCK_URL+'?v='+Date.now())}catch(stockError){console.warn('Không tải được nguồn tồn kho GitHub; vẫn tiếp tục tải danh mục và giá',stockError)}if(!pr.ok||!dr.ok)throw Error('Không tải được file danh mục hoặc giá GitHub');const rows=csvRows((await pr.text()).replace(/^\uFEFF/,''));const heads=rows.shift();parts=rows.map(r=>Object.fromEntries(heads.map((h,i)=>[h,(r[i]||'').trim()]))).filter(x=>x.Code);const buf=await dr.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});const sheet=wb.Sheets['GiamGiaLK']||wb.Sheets[wb.SheetNames[0]];const ds=XLSX.utils.sheet_to_json(sheet,{defval:''});ds.forEach(d=>discounts.set(String(d.Code).trim(),d));await loadStockSnapshot(sr);init();document.getElementById('loadStatus').textContent='Đã đồng bộ dữ liệu GitHub';}catch(e){document.getElementById('loadStatus').textContent='Lỗi tải dữ liệu';document.getElementById('results').innerHTML='<div class="warn">Không tải được dữ liệu. Kiểm tra kết nối hoặc tên file trên GitHub. '+e.message+'</div>'}}
 
 function setStockMap(rows,source,updatedAt,prices=[]){stockMap=new Map(rows);retailPriceMap=new Map(prices);stockMeta={source,updatedAt};updateStockMeta()}
 function stockFromRows(rows,source){
