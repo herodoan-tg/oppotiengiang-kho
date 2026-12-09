@@ -274,6 +274,63 @@ button:focus-visible,.field:focus-visible,.upload-btn:focus-visible{outline:3px 
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
+
+/* Warm OPPO-inspired palette: bright ivory, vivid orange, charcoal */
+:root{
+ --bg:#fffaf5;
+ --card:#ffffff;
+ --ink:#292724;
+ --muted:#77716a;
+ --line:#eee5dc;
+ --brand:#f26522;
+ --soft:#fff0e6;
+ --green:#16845b;
+ --amber:#a86613;
+ --shadow:0 5px 20px rgba(92,54,24,.07);
+}
+body{background:var(--bg);color:var(--ink)}
+.hero{background:linear-gradient(115deg,#d94b16 0%,#f26522 58%,#ff984f 100%);box-shadow:0 8px 24px rgba(218,83,26,.16)}
+.hero p{color:#fff1e7}
+.status{background:rgba(255,255,255,.2);color:#fff}
+.primary,.upload-btn{background:#f26522;color:#fff}
+.primary:hover,.upload-btn:hover{background:#df5118}
+.light{background:#fff0e6;color:#c94e16}
+.ghost{background:#f5f1ec;color:#514a43}
+.field{border-color:#e9ded3;background:#fff;color:#292724}
+.field:focus{border-color:#f26522;box-shadow:0 0 0 3px rgba(242,101,34,.15)}
+.code{color:#d6531b}
+.price{color:#16845b}
+.part,.panel,.stat,.stock-upload,.stock-management{border-color:#eee5dc}
+.part{background:#fff}
+.part:hover{border-color:#f5b18c;box-shadow:0 5px 18px rgba(242,101,34,.09)}
+.suggest{background:#fff9f4;border-color:#f4e4d8}
+.smart-models{background:#fff8f2;border-color:#f1e1d5}
+.model-match-note{background:#fff2e9;color:#6f5546}
+.model-tab{border-color:#efdfd3;color:#5e5148;background:#fff}
+.model-tab.search-hit{background:#fff0e6;border-color:#f5b18c;color:#bf4a17}
+.model-tab.active,.model-tab.active.search-hit{background:#f26522;border-color:#f26522;color:#fff}
+.type-tab{border-color:#efdfd3;background:#fff;color:#66584e}
+.type-tab.active{background:#fff0e6;border-color:#f5b18c;color:#bf4a17}
+.type-tab:focus-visible,button:focus-visible,.field:focus-visible,.upload-btn:focus-visible{outline:3px solid rgba(242,101,34,.35);outline-offset:2px}
+.upload-icon{background:#fff0e6;color:#e65b1c}
+.stock-management>summary{color:#57483d}
+.stock-management>summary:after{color:#f26522}
+.stock-management .stock-upload{border-top-color:#eee5dc}
+.search-prompt{background:#fff9f4;border-color:#f1d4c2;color:#6d5a4e}
+.search-prompt b{color:#a83f13}
+.empty{border-color:#ead9cc;background:#fff}
+.suggestion-option:hover,.suggestion-option:focus{background:#fff3eb}
+.search-suggestions{border-color:#efdfd3;box-shadow:0 14px 34px rgba(92,54,24,.13)}
+.stock{background:#fffaf6}
+.stock a{color:#d6531b}
+.stockqty.available,.accessory-stock.available{background:#eaf7f0;border-color:#d3ecdf;color:#176b49}
+.stockqty.zero,.accessory-stock.zero{background:#fff0ef;border-color:#f3d6d3;color:#b42318}
+.stockqty.missing,.accessory-stock.missing{background:#fff5e7;border-color:#f2dfbf;color:#95600b}
+.warn{background:#fff5e7;color:#8c5a14}
+@media(prefers-reduced-motion:no-preference){
+ .primary,.upload-btn,.model-tab,.type-tab,.part{transition:background-color .16s,border-color .16s,box-shadow .16s,color .16s}
+}
+
 </style>
 </head>
 <body><main class="wrap">
